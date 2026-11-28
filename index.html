@@ -1,0 +1,41 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Papia City</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+</head>
+<body>
+
+    <header id="hud">
+        <div class="brand">PAPIA CITY</div>
+        <div class="resources">
+            <span>💰 <b id="money">50 000 €</b></span>
+            <span>👥 <b id="population">0</b></span>
+            <span>💼 <b id="jobs">0</b></span>
+            <span>📅 <b id="date">Jour 1</b></span>
+        </div>
+    </header>
+
+    <main id="game-container"></main>
+
+    <nav id="toolbar">
+        <button data-tool="select">👆 Sélection</button>
+        <button data-tool="road">🛣️ Route</button>
+        <button data-tool="house">🏠 Maison</button>
+        <button data-tool="shop">🏪 Commerce</button>
+        <button data-tool="factory">🏭 Industrie</button>
+        <button data-tool="park">🌳 Parc</button>
+        <button data-tool="bulldoze">🚜 Démolir</button>
+    </nav>
+
+    <script src="simulation.js"></script>
+    <script src="game.js"></script>
+
+</body>
+</html>
