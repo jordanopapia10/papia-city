@@ -514,3 +514,43 @@ drawBuilding = function(type, x, y) {
         originalDrawBuilding(type, x, y);
     }
 };
+
+// ==========================================
+// PAPIA CITY V0.2 - ALERTES BATIMENTS
+// ==========================================
+
+const previousRenderWorld = renderWorld;
+
+renderWorld = function() {
+    previousRenderWorld();
+
+    for (let x = 0; x < SIZE; x++) {
+        for (let y = 0; y < SIZE; y++) {
+
+            const tile = world[x][y];
+
+            if (
+                !tile.building ||
+                tile.building === "road" ||
+                hasRoadAccess(x, y)
+            ) continue;
+
+            const p = iso(x, y);
+            const ax = p.x;
+            const ay = p.y - 42;
+
+            graphics.fillStyle(0x000000, 0.15);
+            graphics.fillCircle(ax + 1, ay + 2, 9);
+
+            graphics.fillStyle(0xf59e0b, 1);
+            graphics.fillCircle(ax, ay, 9);
+
+            graphics.lineStyle(1.5, 0xffffff, 1);
+            graphics.strokeCircle(ax, ay, 9);
+
+            graphics.fillStyle(0xffffff, 1);
+            graphics.fillRect(ax - 1.5, ay - 5, 3, 6);
+            graphics.fillCircle(ax, ay + 4, 1.5);
+        }
+    }
+};
