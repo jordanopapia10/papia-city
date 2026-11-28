@@ -1,5 +1,5 @@
 
-const SAVE_KEY = "papia-city-v1";
+const SAVE_KEY = "papia-city-world-v08";
 const DAY_DURATION = 5000;
 
 let state = {
