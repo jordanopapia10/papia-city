@@ -247,3 +247,139 @@ window.addEventListener("pagehide", () => {
         saveGame();
     }
 });
+
+// ==========================================
+// PAPIA CITY V0.2 - ACCESSIBILITE ROUTIERE
+// ==========================================
+
+function hasRoadAccess(x, y) {
+    return hasRoad(x + 1, y) ||
+           hasRoad(x - 1, y) ||
+           hasRoad(x, y + 1) ||
+           hasRoad(x, y - 1);
+}
+
+function countActiveBuildings() {
+    const counts = {
+        road: 0,
+        house: 0,
+        shop: 0,
+        factory: 0,
+        park: 0
+    };
+
+    for (let x = 0; x < SIZE; x++) {
+        for (let y = 0; y < SIZE; y++) {
+            const type = world[x][y].building;
+
+            if (!type) continue;
+
+            if (type === "road" || hasRoadAccess(x, y)) {
+                counts[type]++;
+            }
+        }
+    }
+
+    return counts;
+}
+
+simulateDay = function() {
+    const active = countActiveBuildings();
+    const total = countBuildings();
+
+    const housing = active.house * 5;
+
+    state.jobs =
+        active.shop * 4 +
+        active.factory * 12;
+
+    const unemployment = Math.max(
+        0,
+        Math.floor(state.population * 0.6) - state.jobs
+    );
+
+    state.happiness = Math.max(0, Math.min(100,
+        70 +
+        active.park * 4 -
+        active.factory * 2 -
+        unemployment
+    ));
+
+    const attractiveness = Math.min(
+        housing,
+        5 + Math.floor(state.jobs / 0.6)
+    );
+
+    if (
+        state.population < attractiveness &&
+        state.happiness >= 40
+    ) {
+        state.population += Math.min(
+            2,
+            attractiveness - state.population
+        );
+    }
+
+    state.population = Math.min(
+        state.population,
+        housing
+    );
+
+    if (
+        state.happiness < 35 &&
+        state.population > 0
+    ) {
+        state.population--;
+    }
+
+    const workers = Math.min(
+        state.jobs,
+        Math.floor(state.population * 0.6)
+    );
+
+    const activity = state.jobs > 0
+        ? workers / state.jobs
+        : 0;
+
+    state.income =
+        state.population * 8 +
+        Math.floor(active.shop * 35 * activity) +
+        Math.floor(active.factory * 90 * activity);
+
+    state.expenses =
+        total.road * 2 +
+        total.house * 3 +
+        total.shop * 5 +
+        total.factory * 10 +
+        total.park * 8;
+
+    state.money += state.income - state.expenses;
+    state.day++;
+    state.lastUpdate = Date.now();
+};
+
+updateHUD = function() {
+    const active = countActiveBuildings();
+
+    state.jobs =
+        active.shop * 4 +
+        active.factory * 12;
+
+    state.population = Math.min(
+        state.population,
+        active.house * 5
+    );
+
+    document.getElementById("money").textContent =
+        Math.floor(state.money)
+            .toLocaleString("fr-BE") + " €";
+
+    document.getElementById("population").textContent =
+        state.population;
+
+    document.getElementById("jobs").textContent =
+        state.jobs;
+
+    document.getElementById("date").textContent =
+        "Jour " + state.day;
+};
