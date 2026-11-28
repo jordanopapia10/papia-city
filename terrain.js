@@ -1,21 +1,20 @@
 
 // ==========================================
-// PAPIA CITY V0.7.5.1
-// TERRAIN OPTIMISE ET PERFORMANCES
+// PAPIA CITY V0.7.8.2
+// PAYSAGE NATUREL CONTINU
 // ==========================================
 
-let terrainGridVisible = false;
-let terrainQuality = "standard";
 let terrainScene = null;
 let terrainReady = false;
 let terrainLayer = null;
-let terrainTiles = [];
-let terrainSignature = "";
+
+let terrainGridVisible = false;
+let terrainQuality = "standard";
 let terrainFPSVisible = true;
 
-const terrainOriginalDiamond = diamond;
+let terrainLandscape = null;
 
-const TERRAIN_VARIANTS = 8;
+const terrainOriginalDiamond = diamond;
 
 const TERRAIN_GRASS_COLORS = [
     0x83a96b,
@@ -25,7 +24,7 @@ const TERRAIN_GRASS_COLORS = [
 ];
 
 // ==========================================
-// GENERATION DETERMINISTE
+// BRUIT NATUREL
 // ==========================================
 
 function terrainRandom(x, y, seed = 0) {
@@ -39,287 +38,283 @@ function terrainRandom(x, y, seed = 0) {
     return n - Math.floor(n);
 }
 
-// ==========================================
-// CREATION DES TEXTURES
-// ==========================================
+function terrainNoise(x, y, seed = 0) {
 
-function terrainCreateTextures() {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
 
-    const details = {
-        low: 0,
-        standard: 90,
-        high: 220
-    };
+    let fx = x - ix;
+    let fy = y - iy;
 
-    for (
-        let variant = 0;
-        variant < TERRAIN_VARIANTS;
-        variant++
-    ) {
+    fx = fx * fx * (3 - 2 * fx);
+    fy = fy * fy * (3 - 2 * fy);
 
-        const key =
-            "natural-grass-" +
-            terrainQuality +
-            "-" + variant;
+    const a = terrainRandom(ix, iy, seed);
+    const b = terrainRandom(ix + 1, iy, seed);
+    const c = terrainRandom(ix, iy + 1, seed);
+    const d = terrainRandom(ix + 1, iy + 1, seed);
 
-        if (
-            terrainScene.textures.exists(key)
-        ) continue;
-
-        const texture =
-            terrainScene.textures.createCanvas(
-                key, 128, 64
-            );
-
-        const ctx = texture.getContext();
-
-        ctx.clearRect(0, 0, 128, 64);
-
-        ctx.save();
-
-        // Forme isometrique
-
-        ctx.beginPath();
-        ctx.moveTo(64, 0);
-        ctx.lineTo(128, 32);
-        ctx.lineTo(64, 64);
-        ctx.lineTo(0, 32);
-        ctx.closePath();
-        ctx.clip();
-
-        // Couleur de base
-
-        const shade = variant - 4;
-
-        ctx.fillStyle = `rgb(
-            ${108 + shade},
-            ${142 + shade},
-            ${70 + shade}
-        )`;
-
-        ctx.fillRect(0, 0, 128, 64);
-
-        // Texture naturelle
-
-        for (
-            let i = 0;
-            i < details[terrainQuality];
-            i++
-        ) {
-
-            const x =
-                terrainRandom(
-                    variant, i, 1
-                ) * 128;
-
-            const y =
-                terrainRandom(
-                    variant, i, 2
-                ) * 64;
-
-            const r =
-                terrainRandom(
-                    variant, i, 3
-                );
-
-            ctx.fillStyle = r > 0.5
-                ? "rgba(190,210,130,0.22)"
-                : "rgba(45,80,30,0.19)";
-
-            ctx.beginPath();
-
-            ctx.ellipse(
-                x, y,
-                1 + r * 2,
-                0.5 + r,
-                0, 0,
-                Math.PI * 2
-            );
-
-            ctx.fill();
-        }
-
-        // Brins d'herbe
-
-        const tufts =
-            terrainQuality === "high"
-                ? 18
-                : terrainQuality === "standard"
-                    ? 6
-                    : 0;
-
-        ctx.strokeStyle =
-            "rgba(45,80,30,0.38)";
-
-        ctx.lineWidth = 1;
-
-        for (let i = 0; i < tufts; i++) {
-
-            const x =
-                terrainRandom(
-                    variant, i, 10
-                ) * 128;
-
-            const y =
-                terrainRandom(
-                    variant, i, 11
-                ) * 64;
-
-            ctx.beginPath();
-
-            ctx.moveTo(x, y);
-            ctx.lineTo(x - 2, y - 4);
-
-            ctx.moveTo(x, y);
-            ctx.lineTo(x + 1, y - 5);
-
-            ctx.moveTo(x, y);
-            ctx.lineTo(x + 3, y - 3);
-
-            ctx.stroke();
-        }
-
-        // Quelques fleurs sauvages
-
-        if (
-            terrainQuality !== "low" &&
-            variant % 3 === 0
-        ) {
-
-            for (let i = 0; i < 5; i++) {
-
-                const x =
-                    40 + terrainRandom(
-                        variant, i, 20
-                    ) * 48;
-
-                const y =
-                    20 + terrainRandom(
-                        variant, i, 21
-                    ) * 24;
-
-                ctx.fillStyle = i % 2
-                    ? "#e5d47d"
-                    : "#e8ead7";
-
-                ctx.beginPath();
-
-                ctx.arc(
-                    x, y, 1.2,
-                    0, Math.PI * 2
-                );
-
-                ctx.fill();
-            }
-        }
-
-        ctx.restore();
-
-        texture.refresh();
-    }
+    return (
+        a * (1 - fx) * (1 - fy) +
+        b * fx * (1 - fy) +
+        c * (1 - fx) * fy +
+        d * fx * fy
+    );
 }
 
 // ==========================================
-// NETTOYAGE DU TERRAIN
-// ==========================================
-
-function terrainClear() {
-
-    for (const tile of terrainTiles) {
-
-        tile.destroy();
-    }
-
-    terrainTiles = [];
-
-    terrainSignature = "";
-}
-
-// ==========================================
-// CONSTRUCTION DU TERRAIN
+// GENERATION DU PAYSAGE
 // ==========================================
 
 function terrainBuild() {
 
     if (!terrainReady) return;
 
-    const signature =
-        terrainQuality + ":" +
-        world.map(column =>
-            column.map(tile =>
-                tile.terrain
-            ).join(",")
-        ).join("|");
+    const key =
+        "continuous-landscape-" +
+        terrainQuality;
 
-    // Ne pas reconstruire inutilement
+    const resolution = {
+        low: 1024,
+        standard: 2048,
+        high: 2560
+    }[terrainQuality];
 
-    if (
-        signature === terrainSignature
-    ) return;
+    const width = resolution;
+    const height = resolution / 2;
 
-    terrainClear();
+    if (!terrainScene.textures.exists(key)) {
 
-    terrainCreateTextures();
-
-    for (let x = 0; x < SIZE; x++) {
-
-        for (let y = 0; y < SIZE; y++) {
-
-            const tile = world[x][y];
-
-            if (
-                tile.terrain === "water" ||
-                tile.terrain === "river"
-            ) continue;
-
-            const p = iso(x, y);
-
-            const variant = Math.floor(
-                terrainRandom(x, y, 7) *
-                TERRAIN_VARIANTS
+        const texture =
+            terrainScene.textures.createCanvas(
+                key, width, height
             );
 
-            const key =
-                "natural-grass-" +
-                terrainQuality +
-                "-" + variant;
+        const ctx = texture.getContext();
 
-            const image =
-                terrainScene.add.image(
-                    p.x,
-                    p.y + 16,
-                    key
+        const imageData =
+            ctx.createImageData(width, height);
+
+        const data = imageData.data;
+
+        // Carte de nuances a basse resolution.
+        // Evite de recalculer le bruit complexe
+        // pour chaque pixel.
+
+        const noiseSize = 128;
+
+        const noiseMap =
+            new Float32Array(
+                noiseSize * noiseSize
+            );
+
+        for (let y = 0; y < noiseSize; y++) {
+
+            for (let x = 0; x < noiseSize; x++) {
+
+                const large =
+                    terrainNoise(
+                        x / 22, y / 22, 1
+                    );
+
+                const medium =
+                    terrainNoise(
+                        x / 8, y / 8, 2
+                    );
+
+                const small =
+                    terrainNoise(
+                        x / 3, y / 3, 3
+                    );
+
+                noiseMap[y * noiseSize + x] =
+                    large * 0.55 +
+                    medium * 0.30 +
+                    small * 0.15;
+            }
+        }
+
+        function sampleNoise(x, y) {
+
+            const nx =
+                x / (width - 1) *
+                (noiseSize - 1);
+
+            const ny =
+                y / (height - 1) *
+                (noiseSize - 1);
+
+            const ix = Math.floor(nx);
+            const iy = Math.floor(ny);
+
+            const jx = Math.min(
+                ix + 1, noiseSize - 1
+            );
+
+            const jy = Math.min(
+                iy + 1, noiseSize - 1
+            );
+
+            const fx = nx - ix;
+            const fy = ny - iy;
+
+            const a =
+                noiseMap[iy * noiseSize + ix];
+
+            const b =
+                noiseMap[iy * noiseSize + jx];
+
+            const c =
+                noiseMap[jy * noiseSize + ix];
+
+            const d =
+                noiseMap[jy * noiseSize + jx];
+
+            return (
+                a * (1 - fx) * (1 - fy) +
+                b * fx * (1 - fy) +
+                c * (1 - fx) * fy +
+                d * fx * fy
+            );
+        }
+
+        // Generateur rapide de grain fin.
+
+        let seed = 874321;
+
+        function grainRandom() {
+
+            seed = (
+                Math.imul(seed, 1664525) +
+                1013904223
+            ) >>> 0;
+
+            return seed / 4294967296;
+        }
+
+        for (let y = 0; y < height; y++) {
+
+            for (let x = 0; x < width; x++) {
+
+                const index =
+                    (y * width + x) * 4;
+
+                // Limites de la carte isometrique.
+
+                const distance =
+                    Math.abs(x / width - 0.5) * 2 +
+                    Math.abs(y / height - 0.5) * 2;
+
+                if (distance > 1) {
+
+                    data[index + 3] = 0;
+                    continue;
+                }
+
+                const noise = sampleNoise(x, y);
+
+                const variation =
+                    (noise - 0.5) * 55;
+
+                const grain =
+                    (grainRandom() - 0.5) * 15;
+
+                const dry = Math.max(
+                    0, (noise - 0.58) * 2.5
                 );
 
-            image.setOrigin(0.5, 0.5);
+                // Palette naturelle et desaturee.
 
-            image.setDisplaySize(
-                64, 32
+                data[index] =
+                    112 + variation +
+                    grain + dry * 24;
+
+                data[index + 1] =
+                    132 + variation +
+                    grain - dry * 5;
+
+                data[index + 2] =
+                    80 + variation * 0.65 +
+                    grain + dry * 10;
+
+                data[index + 3] = 255;
+            }
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+
+        // Microvegetation.
+        // Pas de motifs repetes par parcelle.
+
+        const details = {
+            low: 0,
+            standard: 14000,
+            high: 32000
+        }[terrainQuality];
+
+        for (let i = 0; i < details; i++) {
+
+            const x = grainRandom() * width;
+            const y = grainRandom() * height;
+
+            const distance =
+                Math.abs(x / width - 0.5) * 2 +
+                Math.abs(y / height - 0.5) * 2;
+
+            if (distance > 0.995) continue;
+
+            const length =
+                0.5 + grainRandom() * 1.8;
+
+            ctx.strokeStyle =
+                grainRandom() > 0.5
+                ? "rgba(55,75,35,0.13)"
+                : "rgba(185,190,130,0.16)";
+
+            ctx.lineWidth = 0.65;
+
+            ctx.beginPath();
+
+            ctx.moveTo(x, y);
+
+            ctx.lineTo(
+                x + grainRandom() - 0.5,
+                y - length
             );
 
-            if (
-                tile.terrain === "forest"
-            ) {
-
-                image.setTint(0xe4efda);
-            }
-
-            terrainLayer.add(image);
-
-            terrainTiles.push(image);
+            ctx.stroke();
         }
+
+        texture.refresh();
     }
 
-    terrainSignature = signature;
+    if (terrainLandscape) {
+
+        terrainLandscape.destroy();
+    }
+
+    terrainLandscape =
+        terrainScene.add.image(
+            0,
+            SIZE * TH / 2,
+            key
+        );
+
+    terrainLandscape.setOrigin(0.5, 0.5);
+
+    terrainLandscape.setDisplaySize(
+        SIZE * TW,
+        SIZE * TH
+    );
+
+    terrainLayer.add(terrainLandscape);
 }
 
 // ==========================================
-// REMPLACEMENT DU SOL ORIGINAL
+// SUPPRESSION DU QUADRILLAGE ORIGINAL
 // ==========================================
 
-diamond = function(
-    x, y, color, stroke
-) {
+diamond = function(x, y, color, stroke) {
 
     if (
         terrainReady &&
@@ -329,15 +324,13 @@ diamond = function(
         if (terrainGridVisible) {
 
             graphics.lineStyle(
-                0.6,
-                0x314d29,
-                0.25
+                0.5, 0x46553a, 0.35
             );
 
             graphics.strokePoints([
-                { x: x, y: y },
+                { x, y },
                 { x: x + 32, y: y + 16 },
-                { x: x, y: y + 32 },
+                { x, y: y + 32 },
                 { x: x - 32, y: y + 16 }
             ], true);
         }
@@ -351,26 +344,7 @@ diamond = function(
 };
 
 // ==========================================
-// INTEGRATION AU RENDU
-// ==========================================
-
-const terrainOriginalRenderWorld =
-    renderWorld;
-
-renderWorld = function(...args) {
-
-    if (terrainReady) {
-
-        terrainBuild();
-    }
-
-    return terrainOriginalRenderWorld.apply(
-        this, args
-    );
-};
-
-// ==========================================
-// INTERFACE GRAPHIQUE
+// REGLAGES GRAPHIQUES
 // ==========================================
 
 function terrainCreateInterface() {
@@ -379,52 +353,41 @@ function terrainCreateInterface() {
         document.createElement("style");
 
     style.textContent = `
-
         #terrain-settings-button {
-            background: #253646;
+            background: #243746;
             color: white;
-            border: 1px solid #405365;
+            border: 1px solid #405464;
             border-radius: 8px;
             padding: 8px 12px;
-            font-size: 12px;
             cursor: pointer;
         }
 
         #terrain-settings-panel {
-            display: none;
             position: fixed;
             top: 75px;
             right: 15px;
             width: 250px;
-            max-width: 85vw;
-            padding: 18px;
-            background: #192836;
+            background: #182632;
             color: white;
-            border: 1px solid #405365;
+            border: 1px solid #405464;
             border-radius: 12px;
-            z-index: 7000;
-            font: 13px system-ui;
-            box-shadow: 0 8px 30px #0005;
-        }
-
-        #terrain-settings-panel.open {
-            display: block;
+            padding: 18px;
+            z-index: 999;
+            box-shadow: 0 10px 35px #0005;
         }
 
         #terrain-settings-panel button {
-            display: block;
-            width: 100%;
-            padding: 10px;
-            margin-top: 8px;
-            background: #253646;
+            background: #293d4b;
+            border: 1px solid #405464;
             color: white;
-            border: 1px solid #405365;
-            border-radius: 8px;
+            border-radius: 7px;
+            padding: 9px;
+            margin: 3px;
             cursor: pointer;
         }
 
         #terrain-settings-panel button.active {
-            background: #245643;
+            background: #28664d;
             border-color: #52b788;
         }
 
@@ -432,23 +395,21 @@ function terrainCreateInterface() {
             position: fixed;
             top: 75px;
             left: 12px;
-            padding: 6px 10px;
-            background: #14202cdd;
-            border-radius: 6px;
-            color: #52d69a;
+            background: #14251dcc;
+            color: #52e5a0;
             font: bold 12px monospace;
-            z-index: 5000;
+            padding: 6px 10px;
+            border-radius: 6px;
             pointer-events: none;
+            z-index: 20;
         }
 
         body.contemplation-mode
         #terrain-settings-panel,
-
         body.contemplation-mode
         #terrain-fps {
             display: none !important;
         }
-
     `;
 
     document.head.appendChild(style);
@@ -457,216 +418,174 @@ function terrainCreateInterface() {
         document.createElement("button");
 
     button.id = "terrain-settings-button";
-
     button.textContent = "⚙ Graphismes";
 
     document.getElementById("hud")
-        ?.appendChild(button);
+        .appendChild(button);
 
     const panel =
         document.createElement("div");
 
     panel.id = "terrain-settings-panel";
-
-    panel.innerHTML = `
-
-        <strong>Parametres graphiques</strong>
-
-        <p style="color:#a4b7c5">
-            Qualite du terrain
-        </p>
-
-        <button data-quality="low">
-            Economique
-        </button>
-
-        <button
-            data-quality="standard"
-            class="active"
-        >
-            Standard
-        </button>
-
-        <button data-quality="high">
-            Eleve
-        </button>
-
-        <hr style="
-            border:0;
-            border-top:1px solid #405365;
-            margin:16px 0;
-        ">
-
-        <button id="terrain-grid-toggle">
-            Quadrillage : OFF
-        </button>
-
-        <button id="terrain-fps-toggle">
-            Compteur FPS : ON
-        </button>
-
-        <button id="terrain-settings-close">
-            Fermer
-        </button>
-
-    `;
+    panel.style.display = "none";
 
     document.body.appendChild(panel);
 
-    button.onclick = () => {
+    function refreshPanel() {
 
-        panel.classList.toggle("open");
-    };
+        panel.innerHTML = `
+            <div style="
+                display:flex;
+                justify-content:space-between;
+                align-items:center;
+            ">
+                <strong>Graphismes</strong>
+                <button data-close>✕</button>
+            </div>
 
-    panel.querySelector(
-        "#terrain-settings-close"
-    ).onclick = () => {
+            <p style="font-size:12px;color:#aab8c2">
+                Paysage naturel continu
+            </p>
 
-        panel.classList.remove("open");
-    };
+            <div>Qualite du terrain</div>
 
-    panel.querySelectorAll(
-        "[data-quality]"
-    ).forEach(btn => {
+            <div style="margin:8px 0 15px">
+                ${["low", "standard", "high"]
+                    .map((q, i) => `
+                    <button
+                        data-quality="${q}"
+                        class="${
+                            terrainQuality === q
+                            ? "active" : ""
+                        }"
+                    >
+                        ${["Basse","Standard","Haute"][i]}
+                    </button>
+                `).join("")}
+            </div>
 
-        btn.onclick = () => {
+            <button data-grid>
+                Grille :
+                ${terrainGridVisible ? "ON" : "OFF"}
+            </button>
 
-            terrainQuality =
-                btn.dataset.quality;
+            <button data-fps>
+                FPS :
+                ${terrainFPSVisible ? "ON" : "OFF"}
+            </button>
+        `;
+    }
 
-            panel.querySelectorAll(
-                "[data-quality]"
-            ).forEach(b => {
+    button.addEventListener("click", () => {
 
-                b.classList.toggle(
-                    "active",
-                    b === btn
-                );
-            });
+        panel.style.display =
+            panel.style.display === "none"
+            ? "block" : "none";
 
-            terrainSignature = "";
-
-            renderWorld();
-        };
+        refreshPanel();
     });
 
-    panel.querySelector(
-        "#terrain-grid-toggle"
-    ).onclick = event => {
+    panel.addEventListener("click", event => {
 
-        terrainGridVisible =
-            !terrainGridVisible;
+        const target =
+            event.target.closest("button");
 
-        event.target.textContent =
-            "Quadrillage : " +
-            (
-                terrainGridVisible
-                    ? "ON"
-                    : "OFF"
-            );
+        if (!target) return;
 
-        renderWorld();
-    };
+        if (target.dataset.quality) {
+
+            terrainQuality =
+                target.dataset.quality;
+
+            terrainBuild();
+            renderWorld();
+        }
+
+        if (target.hasAttribute("data-grid")) {
+
+            terrainGridVisible =
+                !terrainGridVisible;
+
+            renderWorld();
+        }
+
+        if (target.hasAttribute("data-fps")) {
+
+            terrainFPSVisible =
+                !terrainFPSVisible;
+        }
+
+        if (target.hasAttribute("data-close")) {
+
+            panel.style.display = "none";
+        }
+
+        refreshPanel();
+    });
 
     const fps =
         document.createElement("div");
 
     fps.id = "terrain-fps";
 
-    fps.textContent = "-- FPS";
-
     document.body.appendChild(fps);
-
-    panel.querySelector(
-        "#terrain-fps-toggle"
-    ).onclick = event => {
-
-        terrainFPSVisible =
-            !terrainFPSVisible;
-
-        fps.style.display =
-            terrainFPSVisible
-                ? "block"
-                : "none";
-
-        event.target.textContent =
-            "Compteur FPS : " +
-            (
-                terrainFPSVisible
-                    ? "ON"
-                    : "OFF"
-            );
-    };
-
-    // Actualisation du compteur FPS
 
     setInterval(() => {
 
-        if (!terrainFPSVisible) return;
-
-        const value = Math.round(
-            game.loop.actualFps || 0
-        );
+        fps.style.display =
+            terrainFPSVisible ? "block" : "none";
 
         fps.textContent =
-            value + " FPS";
-
-        fps.style.color =
-            value >= 55
-                ? "#52d69a"
-                : value >= 30
-                    ? "#e8c66a"
-                    : "#f08080";
+            Math.round(game.loop.actualFps) +
+            " FPS";
 
     }, 500);
+
+    refreshPanel();
 }
 
 // ==========================================
 // INITIALISATION
 // ==========================================
 
-function initNaturalTerrain() {
+function initTerrain() {
 
-    const scene =
+    if (terrainReady) return;
+
+    const activeScene =
         game.scene.getScenes(true)[0];
 
     if (
-        !scene ||
+        !activeScene ||
         !graphics ||
         !world.length
     ) {
 
-        setTimeout(
-            initNaturalTerrain,
-            250
-        );
-
+        setTimeout(initTerrain, 250);
         return;
     }
 
-    terrainScene = scene;
+    terrainScene = activeScene;
 
     terrainLayer =
-        scene.add.container(0, 0);
-
-    // Terrain sous les constructions
+        terrainScene.add.container(0, 0);
 
     terrainLayer.setDepth(
         graphics.depth - 1
     );
 
-    terrainCreateTextures();
-
     terrainReady = true;
+
+    terrainBuild();
 
     terrainCreateInterface();
 
     renderWorld();
 
     console.log(
-        "Papia City V0.7.5.1 : terrain optimise"
+        "Papia City V0.7.8.2 : paysage naturel actif"
     );
 }
 
-setTimeout(initNaturalTerrain, 2200);
+setTimeout(initTerrain, 2200);
 
