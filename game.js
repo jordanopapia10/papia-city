@@ -431,3 +431,86 @@ const game = new Phaser.Game({
     },
     scene: { create }
 });
+
+// ==========================================
+// PAPIA CITY V0.2 - ROUTES INTELLIGENTES
+// ==========================================
+
+function hasRoad(x, y) {
+    return x >= 0 && y >= 0 &&
+        x < SIZE && y < SIZE &&
+        world[x][y].building === "road";
+}
+
+function drawSmartRoad(x, y) {
+    const p = iso(x, y);
+    const cx = p.x;
+    const cy = p.y + 16;
+
+    const connections = [
+        { active: hasRoad(x + 1, y), dx: 16, dy: 8 },
+        { active: hasRoad(x - 1, y), dx: -16, dy: -8 },
+        { active: hasRoad(x, y + 1), dx: -16, dy: 8 },
+        { active: hasRoad(x, y - 1), dx: 16, dy: -8 }
+    ];
+
+    diamond(p.x, p.y, 0x8ca77a, 0x71965b);
+
+    const active = connections.filter(c => c.active);
+
+    // Route isolée
+    if (active.length === 0) {
+        active.push(connections[0], connections[1]);
+    }
+
+    // Trottoirs
+    graphics.lineStyle(16, 0xb9bdb7, 1);
+
+    for (const c of active) {
+        graphics.lineBetween(
+            cx, cy,
+            cx + c.dx, cy + c.dy
+        );
+    }
+
+    graphics.fillStyle(0xb9bdb7, 1);
+    graphics.fillEllipse(cx, cy, 19, 13);
+
+    // Chaussée
+    graphics.lineStyle(12, 0x505a62, 1);
+
+    for (const c of active) {
+        graphics.lineBetween(
+            cx, cy,
+            cx + c.dx, cy + c.dy
+        );
+    }
+
+    graphics.fillStyle(0x505a62, 1);
+    graphics.fillEllipse(cx, cy, 15, 10);
+
+    // Marquages routiers
+    graphics.lineStyle(1.3, 0xf0e5b5, 1);
+
+    for (const c of active) {
+        graphics.lineBetween(
+            cx + c.dx * 0.4,
+            cy + c.dy * 0.4,
+            cx + c.dx * 0.8,
+            cy + c.dy * 0.8
+        );
+    }
+}
+
+const originalDrawBuilding = drawBuilding;
+
+drawBuilding = function(type, x, y) {
+    if (type === "road") {
+        const tileX = Math.round(x / TW + y / TH);
+        const tileY = Math.round(y / TH - x / TW);
+
+        drawSmartRoad(tileX, tileY);
+    } else {
+        originalDrawBuilding(type, x, y);
+    }
+};
