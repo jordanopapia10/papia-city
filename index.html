@@ -6,14 +6,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
     <title>Papia City</title>
+
     <link rel="stylesheet" href="style.css">
+
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
 </head>
+
 <body>
 
     <header id="hud">
         <div class="brand">PAPIA CITY</div>
+
         <div class="resources">
             <span>💰 <b id="money">50 000 €</b></span>
             <span>👥 <b id="population">0</b></span>
@@ -34,14 +39,35 @@
         <button data-tool="bulldoze">🚜 Démolir</button>
     </nav>
 
+    <!-- MOTEUR PRINCIPAL -->
 
+    <script src="simulation.js?v=0.8.0"></script>
+    <script src="game.js?v=0.7.3"></script>
+    <script src="world.js?v=0.8.0"></script>
 
+    <!-- SIMULATION ET CONSTRUCTION -->
 
+    <script src="upgrade.js?v=0.7.3"></script>
+    <script src="municipality.js?v=0.7.3"></script>
+    <script src="buildings.js?v=0.7.3"></script>
+    <script src="construction.js?v=0.7.3"></script>
 
+    <!-- ANIMATIONS ET ENVIRONNEMENT -->
 
+    <script src="visuals.js?v=0.7.3"></script>
+    <script src="traffic.js?v=0.7.3"></script>
+    <script src="lighting.js?v=0.7.3"></script>
+    <script src="pedestrians.js?v=0.7.3"></script>
+    <script src="nature.js?v=0.7.3"></script>
+    <script src="contemplation.js?v=0.7.3"></script>
 
+    <!-- RESEAUX ET ENERGIE -->
 
+    <script src="energy.js?v=0.8.0"></script>
+    <script src="powergrid.js?v=0.7.3"></script>
+    <script src="powerimpact.js?v=0.7.3.2"></script>
 
+    <!-- MOTEUR GRAPHIQUE -->
 
 
 
