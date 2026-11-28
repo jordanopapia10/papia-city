@@ -527,7 +527,15 @@ energyRefresh = function() {
 
     `;
 
-    content.prepend(card);
+const oldCard = energyPanel.querySelector(
+    ".power-impact-card"
+);
+
+if (oldCard) {
+    oldCard.remove();
+}
+
+energyPanel.insertBefore(card, content);
 };
 
 setTimeout(energyRefresh, 2000);
