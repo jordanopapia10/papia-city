@@ -542,10 +542,13 @@ function energyRefresh() {
 // ==========================================
 // INITIALISATION
 // ==========================================
+setInterval(() => {
+    energyRefresh();
+}, 1000);
 
-setInterval(energyRefresh, 1000);
-
-setTimeout(energyRefresh, 1500);
+setTimeout(() => {
+    energyRefresh();
+}, 1500);
 
 console.log(
     "Papia City V0.7.1 : energie active"
