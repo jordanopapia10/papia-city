@@ -3,7 +3,7 @@
 // PAPIA CITY V0.7.1 - ENERGIE
 // ==========================================
 
-const ENERGY_SAVE_KEY = "papia-city-energy-v1";
+const ENERGY_SAVE_KEY = "papia-city-world-v08-energy";
 
 const ENERGY_CONSUMPTION = {
     house: 2,
