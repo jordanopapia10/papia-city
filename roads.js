@@ -1,14 +1,13 @@
 
 // ==========================================
-// PAPIA CITY V0.7.8
-// ROUTES REALISTES OPTIMISEES
+// PAPIA CITY V0.7.8.1
+// ROUTES - RACCORDEMENTS CONTINUS
 // ==========================================
 
 let roadsScene = null;
 let roadsReady = false;
 
 const roadsPool = new Map();
-
 let roadsUsed = new Set();
 
 const roadsDirections = [
@@ -19,7 +18,7 @@ const roadsDirections = [
 ];
 
 // ==========================================
-// CONNEXIONS ROUTIERES
+// CONNEXIONS
 // ==========================================
 
 function roadsMask(x, y) {
@@ -29,17 +28,12 @@ function roadsMask(x, y) {
     roadsDirections.forEach((d, i) => {
 
         if (hasRoad(x + d.dx, y + d.dy)) {
-
             mask |= 1 << i;
         }
     });
 
     return mask;
 }
-
-// ==========================================
-// ENVIRONNEMENT URBAIN OU RURAL
-// ==========================================
 
 function roadsIsUrban(x, y) {
 
@@ -55,22 +49,16 @@ function roadsIsUrban(x, y) {
                 nx >= SIZE || ny >= SIZE
             ) continue;
 
-            const building =
-                world[nx][ny].building;
+            const building = world[nx][ny].building;
 
-            if (
-                building &&
-                building !== "road"
-            ) return true;
+            if (building && building !== "road") {
+                return true;
+            }
         }
     }
 
     return false;
 }
-
-// ==========================================
-// GENERATION DETERMINISTE
-// ==========================================
 
 function roadsRandom(x, y, seed = 0) {
 
@@ -84,172 +72,156 @@ function roadsRandom(x, y, seed = 0) {
 }
 
 // ==========================================
-// CREATION DES TEXTURES
+// TEXTURES ROUTIERES
 // ==========================================
 
 function roadsCreateTexture(mask, urban) {
 
     const key =
-        "realistic-road-" +
-        mask + "-" +
+        "road-fixed-" + mask + "-" +
         (urban ? "urban" : "rural");
 
     if (roadsScene.textures.exists(key)) {
-
         return key;
     }
 
     const texture =
         roadsScene.textures.createCanvas(
-            key, 256, 128
+            key, 260, 132
         );
 
     const ctx = texture.getContext();
 
-    ctx.clearRect(0, 0, 256, 128);
+    ctx.clearRect(0, 0, 260, 132);
 
     ctx.save();
 
-    // Projection isometrique
+    // Projection isometrique avec marge
+    // pour supprimer les micro-coupures.
 
     ctx.setTransform(
         1, 0.5,
         -1, 0.5,
-        128, 0
+        130, 2
     );
 
-    ctx.beginPath();
-    ctx.rect(0, 0, 128, 128);
-    ctx.clip();
-
-    const center = 64;
-
-    const endpoints = [
-        [128, 64],
-        [0, 64],
-        [64, 128],
-        [64, 0]
-    ];
+    const c = 64;
 
     const active = [];
 
     for (let i = 0; i < 4; i++) {
 
         if (mask & (1 << i)) {
-
             active.push(i);
         }
     }
 
-    // Route isolee
-
     if (!active.length) {
-
         active.push(0, 1);
     }
 
-    // Surface du reseau
+    // Surface continue :
+    // centre + branches connectees.
 
-    function drawSurface(width, color) {
+    function roadShape(width) {
 
-        ctx.fillStyle = color;
-        ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.lineCap = "butt";
+        const h = width / 2;
 
-        for (const i of active) {
+        ctx.beginPath();
 
-            const end = endpoints[i];
-
-            ctx.beginPath();
-
-            ctx.moveTo(center, center);
-
-            ctx.lineTo(end[0], end[1]);
-
-            ctx.stroke();
-        }
-
-        ctx.fillRect(
-            center - width / 2,
-            center - width / 2,
+        ctx.rect(
+            c - h,
+            c - h,
             width,
             width
         );
-    }
-
-    // Accotements ou trottoirs
-
-    drawSurface(
-        78,
-        urban ? "#999e97" : "#89936b"
-    );
-
-    drawSurface(
-        72,
-        urban ? "#c4c4b8" : "#aaa68c"
-    );
-
-    // Bordures de chaussee
-
-    drawSurface(58, "#858983");
-
-    // Asphalte
-
-    drawSurface(52, "#555b60");
-
-    // Detection de la surface asphaltée
-
-    function onRoad(x, y, width = 52) {
-
-        const half = width / 2;
-
-        if (
-            Math.abs(x - center) <= half &&
-            Math.abs(y - center) <= half
-        ) return true;
 
         for (const i of active) {
 
-            if (
-                i === 0 &&
-                x >= center &&
-                Math.abs(y - center) <= half
-            ) return true;
+            if (i === 0) {
 
-            if (
-                i === 1 &&
-                x <= center &&
-                Math.abs(y - center) <= half
-            ) return true;
+                ctx.rect(
+                    c,
+                    c - h,
+                    65,
+                    width
+                );
+            }
 
-            if (
-                i === 2 &&
-                y >= center &&
-                Math.abs(x - center) <= half
-            ) return true;
+            if (i === 1) {
 
-            if (
-                i === 3 &&
-                y <= center &&
-                Math.abs(x - center) <= half
-            ) return true;
+                ctx.rect(
+                    -1,
+                    c - h,
+                    65,
+                    width
+                );
+            }
+
+            if (i === 2) {
+
+                ctx.rect(
+                    c - h,
+                    c,
+                    width,
+                    65
+                );
+            }
+
+            if (i === 3) {
+
+                ctx.rect(
+                    c - h,
+                    -1,
+                    width,
+                    65
+                );
+            }
         }
-
-        return false;
     }
+
+    function fillSurface(width, color) {
+
+        roadShape(width);
+
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    // Accotements et trottoirs
+
+    fillSurface(
+        100,
+        urban ? "#999d96" : "#89936b"
+    );
+
+    fillSurface(
+        92,
+        urban ? "#c4c4b8" : "#aaa68c"
+    );
+
+    // Bordures
+
+    fillSurface(74, "#858983");
+
+    // Chaussee continue
+
+    fillSurface(68, "#50565b");
 
     // Texture de l'asphalte
 
-    for (let i = 0; i < 850; i++) {
+    ctx.save();
+
+    roadShape(68);
+    ctx.clip();
+
+    for (let i = 0; i < 1100; i++) {
 
         const x =
             roadsRandom(mask, i, 1) * 128;
 
         const y =
             roadsRandom(mask, i, 2) * 128;
-
-        if (!onRoad(x, y, 50)) continue;
 
         const r =
             roadsRandom(mask, i, 3);
@@ -260,125 +232,78 @@ function roadsCreateTexture(mask, urban) {
 
         ctx.fillRect(
             x, y,
-            0.6 + r * 1.3,
+            0.6 + r * 1.4,
             0.6 + r
         );
     }
 
-    // Joints des trottoirs
+    ctx.restore();
 
-    if (urban) {
+    // Marquages routiers
 
-        ctx.strokeStyle =
-            "rgba(65,70,65,0.20)";
+    const endpoints = [
+        [128, 64],
+        [0, 64],
+        [64, 128],
+        [64, 0]
+    ];
 
-        ctx.lineWidth = 0.8;
-
-        for (const i of active) {
-
-            for (let d = 32; d < 64; d += 9) {
-
-                for (const side of [-1, 1]) {
-
-                    ctx.beginPath();
-
-                    if (i < 2) {
-
-                        const x =
-                            center +
-                            (i === 0 ? d : -d);
-
-                        ctx.moveTo(
-                            x, center + side * 30
-                        );
-
-                        ctx.lineTo(
-                            x, center + side * 36
-                        );
-
-                    } else {
-
-                        const y =
-                            center +
-                            (i === 2 ? d : -d);
-
-                        ctx.moveTo(
-                            center + side * 30, y
-                        );
-
-                        ctx.lineTo(
-                            center + side * 36, y
-                        );
-                    }
-
-                    ctx.stroke();
-                }
-            }
-        }
-    }
-
-    // Marquages centraux
-
-    ctx.strokeStyle = "#e5e5db";
+    ctx.strokeStyle = "#e7e7df";
     ctx.lineWidth = 2;
 
     for (const i of active) {
 
         const end = endpoints[i];
 
-        const dx = end[0] - center;
-        const dy = end[1] - center;
+        const dx = end[0] - c;
+        const dy = end[1] - c;
 
         const start =
-            active.length >= 3 ? 0.78 : 0.45;
+            active.length >= 3 ? 0.85 : 0.35;
 
         ctx.beginPath();
 
         ctx.moveTo(
-            center + dx * start,
-            center + dy * start
+            c + dx * start,
+            c + dy * start
         );
 
         ctx.lineTo(
-            center + dx * 0.96,
-            center + dy * 0.96
+            c + dx * 0.97,
+            c + dy * 0.97
         );
 
         ctx.stroke();
     }
 
-    // Passages pietons aux carrefours
+    // Passages pietons
 
     if (urban && active.length >= 3) {
 
-        ctx.fillStyle = "#e9e9df";
+        ctx.fillStyle = "#eeeeE5";
 
         for (const i of active) {
 
-            for (let j = -20; j <= 20; j += 8) {
+            for (let j = -26; j <= 26; j += 9) {
 
                 if (i < 2) {
 
                     const x =
-                        center +
-                        (i === 0 ? 37 : -43);
+                        c + (i === 0 ? 39 : -47);
 
                     ctx.fillRect(
-                        x,
-                        center + j,
-                        6, 4
+                        x, c + j,
+                        8, 5
                     );
 
                 } else {
 
                     const y =
-                        center +
-                        (i === 2 ? 37 : -43);
+                        c + (i === 2 ? 39 : -47);
 
                     ctx.fillRect(
-                        center + j,
-                        y,
-                        4, 6
+                        c + j, y,
+                        5, 8
                     );
                 }
             }
@@ -393,7 +318,7 @@ function roadsCreateTexture(mask, urban) {
 }
 
 // ==========================================
-// AFFICHAGE DES ROUTES
+// AFFICHAGE
 // ==========================================
 
 function roadsDraw(x, y) {
@@ -401,7 +326,6 @@ function roadsDraw(x, y) {
     if (!roadsReady) return false;
 
     const mask = roadsMask(x, y);
-
     const urban = roadsIsUrban(x, y);
 
     const key =
@@ -426,24 +350,20 @@ function roadsDraw(x, y) {
 
         image.setOrigin(0.5, 0.5);
 
-        image.setDisplaySize(64, 32);
+        image.setDisplaySize(65, 33);
 
         image.setDepth(
             graphics.depth + 0.02
         );
 
-        entry = {
-            image,
-            key
-        };
+        entry = { image, key };
 
         roadsPool.set(id, entry);
 
     } else if (entry.key !== key) {
 
         entry.image.setTexture(key);
-
-        entry.image.setDisplaySize(64, 32);
+        entry.image.setDisplaySize(65, 33);
 
         entry.key = key;
     }
@@ -452,11 +372,10 @@ function roadsDraw(x, y) {
 }
 
 // ==========================================
-// REMPLACEMENT DU RENDU ORIGINAL
+// INTEGRATION AU MOTEUR
 // ==========================================
 
-const roadsOriginalDraw =
-    drawSmartRoad;
+const roadsOriginalDraw = drawSmartRoad;
 
 drawSmartRoad = function(x, y) {
 
@@ -465,12 +384,7 @@ drawSmartRoad = function(x, y) {
     return roadsOriginalDraw(x, y);
 };
 
-// ==========================================
-// SYNCHRONISATION AVEC LA CARTE
-// ==========================================
-
-const roadsOriginalRender =
-    renderWorld;
+const roadsOriginalRender = renderWorld;
 
 renderWorld = function(...args) {
 
@@ -488,7 +402,6 @@ renderWorld = function(...args) {
             if (!roadsUsed.has(id)) {
 
                 entry.image.destroy();
-
                 roadsPool.delete(id);
             }
         }
@@ -514,21 +427,17 @@ function initRealisticRoads() {
         !world.length
     ) {
 
-        setTimeout(
-            initRealisticRoads, 250
-        );
-
+        setTimeout(initRealisticRoads, 250);
         return;
     }
 
     roadsScene = activeScene;
-
     roadsReady = true;
 
     renderWorld();
 
     console.log(
-        "Papia City V0.7.8 : routes realistes actives"
+        "Papia City V0.7.8.1 : routes corrigees"
     );
 }
 
